@@ -13,12 +13,8 @@ import { NextResponse } from "next/server"
  *     activera quand l'app gérera des deep links vers le web).
  *
  * Le champ `apps[]` du bloc `webcredentials` doit être au format
- * `<TEAM_ID>.<bundleIdentifier>`. Le bundle id mobile est
- * `ga.idn.mobile` (cf. `apps/mobile/app.json`).
- *
- * Le Team ID est lu dans `APPLE_TEAM_ID` (env) — défaut à la valeur
- * actuelle du compte Apple Developer IDN (5Y39TTNCM7) pour éviter de
- * laisser le fichier inopérant en cas d'env manquante.
+ * `<TEAM_ID>.<bundleIdentifier>`. Pendant la migration, les builds des
+ * deux comptes gardent accès aux passkeys de ce domaine.
  *
  * Le fichier DOIT être servi en HTTPS sans redirection. Cache court
  * (l'app iOS le re-vérifie périodiquement).
@@ -28,6 +24,7 @@ import { NextResponse } from "next/server"
 
 const TEAM_ID = process.env.APPLE_TEAM_ID ?? "5Y39TTNCM7"
 const BUNDLE_ID = "ga.idn.mobile"
+const NTSAGUI_APP_ID = "46N92N9TYA.ga.idn.mobile.ntsagui"
 
 export const dynamic = "force-static"
 export const revalidate = 3600
@@ -39,7 +36,7 @@ export function GET() {
       details: [] as unknown[],
     },
     webcredentials: {
-      apps: [`${TEAM_ID}.${BUNDLE_ID}`],
+      apps: [`${TEAM_ID}.${BUNDLE_ID}`, NTSAGUI_APP_ID],
     },
   }
 
