@@ -85,7 +85,7 @@ export const welcome = {
 } as const;
 
 export const mobileApps = {
-  iosUrl: "https://testflight.apple.com/join/c2cVfNp2",
+  iosUrl: "https://testflight.apple.com/join/38MF4crf",
   androidUrl: "https://site.identite.ga/downloads/identite-android.apk",
 } as const;
 
