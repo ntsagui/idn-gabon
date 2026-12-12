@@ -17,6 +17,10 @@ app.use(rateLimiter)
 
 // Aggregates — KPIs dashboard admin (O(log N) count/sum/min/max).
 // Plusieurs instances, chacune indexée différemment selon l'usage métier.
+// Composant partagé par tous les agrégats (un `name` chacun). Les instances
+// nommées ci-dessous sont les anciennes : elles disparaîtront une fois leurs
+// agrégats en phase « shared » (voir lib/migratingAggregate.ts).
+app.use(aggregate)
 app.use(aggregate, { name: "usersByLoa" })
 app.use(aggregate, { name: "usersByProfile" })
 app.use(aggregate, { name: "kycByStatus" })

@@ -21,6 +21,7 @@ test("migre toutes les pages sans perdre les doublons historiques ni les profils
   const t = convexTest(schema, modules)
   registerAggregate(t, "usersByLoa")
   registerAggregate(t, "usersByProfile")
+  registerAggregate(t, "aggregate")
   const ids = await t.run(async (ctx) => {
     const ids = []
     for (let i = 0; i < 205; i++) {

@@ -50,6 +50,7 @@ vi.mock("./lib/auth", async () => {
 function makeTestClient() {
   const t = convexTest(schema, modules)
   registerAggregate(t, "kycByStatus")
+  registerAggregate(t, "aggregate")
   registerRateLimiter(t) // `submit` ne rate-limite pas directement, mais `initialize` en amont le fait dans les flux réels — pas nécessaire ici, gardé pour cohérence si le mock évolue.
   registerWorkflow(t) // `submit` appelle `workflow.start(...)` — composant durable execution requis.
   return t

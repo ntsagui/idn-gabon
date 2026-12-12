@@ -58,6 +58,7 @@ function makeTestClient() {
   registerAggregate(t, "kycByStatus");
   registerAggregate(t, "usersByLoa");
   registerAggregate(t, "usersByProfile");
+  registerAggregate(t, "aggregate");
   // L'ouverture d'une piste documentaire passe par le rate limiter, comme
   // `kyc.initialize` : sans ce composant, le parcours fusionné ne démarre pas.
   registerRateLimiter(t);

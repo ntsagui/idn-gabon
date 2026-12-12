@@ -47,6 +47,7 @@ function makeTestClient() {
   registerAggregate(t, "kycByStatus")
   registerAggregate(t, "usersByLoa")
   registerAggregate(t, "usersByProfile")
+  registerAggregate(t, "aggregate")
   // Depuis la fusion des parcours, `level3.start` peut ouvrir une piste
   // documentaire, qui passe par le rate limiter comme `kyc.initialize`.
   registerRateLimiter(t)

@@ -37,7 +37,7 @@
     "@better-auth/expo": "^1.6.11",
     "@better-auth/oauth-provider": "^1.6.10",
     "@better-auth/passkey": "^1.6.11",
-    "@convex-dev/aggregate": "^0.2.1",
+    "@convex-dev/aggregate": "^0.4.1",
     "@convex-dev/better-auth": "^0.12.2",
     "@convex-dev/rate-limiter": "^0.3.2",
     "@convex-dev/workflow": "^0.3.12",

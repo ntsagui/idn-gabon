@@ -51,6 +51,7 @@ function makeTestClient() {
   registerAggregate(t, "kycByStatus")
   registerAggregate(t, "usersByLoa")
   registerAggregate(t, "usersByProfile")
+  registerAggregate(t, "aggregate")
   return t
 }
 

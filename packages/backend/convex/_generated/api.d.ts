@@ -39,6 +39,7 @@ import type * as admin_people from "../admin/people.js";
 import type * as admin_providers from "../admin/providers.js";
 import type * as admin_roles from "../admin/roles.js";
 import type * as admin_users from "../admin/users.js";
+import type * as aggregateMigration from "../aggregateMigration.js";
 import type * as aggregates from "../aggregates.js";
 import type * as audit from "../audit.js";
 import type * as auth from "../auth.js";
@@ -141,6 +142,7 @@ import type * as lib_identity from "../lib/identity.js";
 import type * as lib_idnId from "../lib/idnId.js";
 import type * as lib_incompleteSignup from "../lib/incompleteSignup.js";
 import type * as lib_jwksRotationPolicy from "../lib/jwksRotationPolicy.js";
+import type * as lib_migratingAggregate from "../lib/migratingAggregate.js";
 import type * as lib_oidcIssuanceGuards from "../lib/oidcIssuanceGuards.js";
 import type * as lib_partnerClientAuth from "../lib/partnerClientAuth.js";
 import type * as lib_partnerHandoffToken from "../lib/partnerHandoffToken.js";
@@ -255,6 +257,7 @@ declare const fullApi: ApiFromModules<{
   "admin/providers": typeof admin_providers;
   "admin/roles": typeof admin_roles;
   "admin/users": typeof admin_users;
+  aggregateMigration: typeof aggregateMigration;
   aggregates: typeof aggregates;
   audit: typeof audit;
   auth: typeof auth;
@@ -357,6 +360,7 @@ declare const fullApi: ApiFromModules<{
   "lib/idnId": typeof lib_idnId;
   "lib/incompleteSignup": typeof lib_incompleteSignup;
   "lib/jwksRotationPolicy": typeof lib_jwksRotationPolicy;
+  "lib/migratingAggregate": typeof lib_migratingAggregate;
   "lib/oidcIssuanceGuards": typeof lib_oidcIssuanceGuards;
   "lib/partnerClientAuth": typeof lib_partnerClientAuth;
   "lib/partnerHandoffToken": typeof lib_partnerHandoffToken;
@@ -463,6 +467,7 @@ export declare const internal: FilterApi<
 export declare const components: {
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
   usersByLoa: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"usersByLoa">;
   usersByProfile: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"usersByProfile">;
   kycByStatus: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"kycByStatus">;

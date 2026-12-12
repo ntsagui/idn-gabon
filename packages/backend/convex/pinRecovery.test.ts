@@ -18,6 +18,7 @@ function makeTestClient() {
   registerAggregate(t, "kycByStatus")
   registerAggregate(t, "usersByLoa")
   registerAggregate(t, "usersByProfile")
+  registerAggregate(t, "aggregate")
   registerBetterAuth(t)
   registerRateLimiter(t)
   return t

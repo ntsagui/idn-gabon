@@ -49,6 +49,7 @@ function makeTestClient() {
   registerAggregate(t, "usersByLoa")
   registerAggregate(t, "usersByProfile")
   registerAggregate(t, "auditByCategory")
+  registerAggregate(t, "aggregate")
   registerBetterAuth(t)
   return t
 }

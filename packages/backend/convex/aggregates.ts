@@ -1,7 +1,7 @@
-import { TableAggregate } from "@convex-dev/aggregate"
 
 import { components } from "./_generated/api"
 import type { DataModel } from "./_generated/dataModel"
+import { MigratingTableAggregate } from "./lib/migratingAggregate"
 
 /**
  * Aggregates IDN — KPIs dashboard admin, comptés en O(log N).
@@ -14,37 +14,41 @@ import type { DataModel } from "./_generated/dataModel"
  */
 
 // Répartition des comptes IDN par niveau de garantie (1, 2, 3).
-export const usersByLoa = new TableAggregate<{
+export const usersByLoa = new MigratingTableAggregate<{
   Key: number
   DataModel: DataModel
   TableName: "userProfile"
 }>(components.usersByLoa, {
+  name: "usersByLoa",
   sortKey: (doc) => doc.loa,
 })
 
 // Répartition par type de profil (citoyen / résident / visiteur / dev).
-export const usersByProfile = new TableAggregate<{
+export const usersByProfile = new MigratingTableAggregate<{
   Key: string
   DataModel: DataModel
   TableName: "userProfile"
 }>(components.usersByProfile, {
+  name: "usersByProfile",
   sortKey: (doc) => doc.profileType,
 })
 
 // File KYC par statut (pending / submitted / under_review / approved / rejected).
-export const kycByStatus = new TableAggregate<{
+export const kycByStatus = new MigratingTableAggregate<{
   Key: string
   DataModel: DataModel
   TableName: "kycRequest"
 }>(components.kycByStatus, {
+  name: "kycByStatus",
   sortKey: (doc) => doc.status,
 })
 
 // Volume d'événements audit par catégorie (action prefix).
-export const auditByCategory = new TableAggregate<{
+export const auditByCategory = new MigratingTableAggregate<{
   Key: string
   DataModel: DataModel
   TableName: "auditLog"
 }>(components.auditByCategory, {
+  name: "auditByCategory",
   sortKey: (doc) => doc.action,
 })
