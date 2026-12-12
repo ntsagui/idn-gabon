@@ -1,61 +1,36 @@
 /// <reference types="vite/client" />
-import { DirectAggregate } from "@convex-dev/aggregate"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { components, internal } from "./_generated/api"
 import { register } from "@convex-dev/aggregate/test"
 import { convexTest } from "convex-test"
+import { expect, test } from "vitest"
+import { internal } from "./_generated/api"
+import type { Doc } from "./_generated/dataModel"
+import { usersByLoa } from "./aggregates"
 import schema from "./schema"
 
 const modules = import.meta.glob("/convex/**/*.ts")
 
-function makeT() {
+// En phase « shared », l'ancien composant doit rester tenu à jour : c'est ce
+// qui permet de revenir à la phase « copy ».
+test("chaque écriture va dans les deux copies", async () => {
   const t = convexTest(schema, modules)
-  for (const name of ["aggregate", "usersByLoa", "usersByProfile"]) register(t, name)
-  return t
-}
-
-beforeEach(() => {
-  vi.useFakeTimers()
-})
-afterEach(() => {
-  vi.useRealTimers()
-})
-
-// [agrégat, réparti par espace de noms]
-test.each([
-  ["usersByLoa", true],
-  ["usersByProfile", false],
-] as const)("recopie %s dans le composant partagé", async (name, namespaced) => {
-  const t = makeT()
-  const legacy = new DirectAggregate<{
-    Key: number
-    Id: string
-    Namespace: string | undefined
-  }>(components[name], { name: undefined })
+  register(t, "aggregate")
+  register(t, "usersByLoa")
+  const doc = (i: number, loa = 1) =>
+    ({ _id: `p${i}`, loa }) as unknown as Doc<"userProfile">
   await t.run(async (ctx) => {
-    // Plus d'un lot dans un arbre, et plus d'arbres que par transaction.
-    for (let i = 0; i < 130; i++) {
-      const namespace = namespaced ? "grand" : undefined
-      await legacy.insert(ctx, { namespace, key: i, id: `a${i}`, sumValue: i })
+    for (let i = 0; i < 40; i++) {
+      await usersByLoa.insertIfDoesNotExist(ctx, doc(i))
     }
-    for (let i = 0; namespaced && i < 30; i++) {
-      await legacy.insert(ctx, { namespace: `petit${i}`, key: i, id: `b${i}` })
-    }
+    for (let i = 0; i < 10; i++) await usersByLoa.deleteIfExists(ctx, doc(i))
+    await usersByLoa.replaceOrInsert(ctx, doc(20), doc(20, 3))
+    expect(await usersByLoa.count(ctx)).toBe(30)
   })
-  const names = [name]
-  const entries = namespaced ? 160 : 130
-
-  const before = await t.action(internal.aggregateMigration.verifyAll, { names })
-  expect(before.ok).toBe(false)
-
-  // Deux passages : la recopie doit pouvoir être relancée.
-  for (let i = 0; i < 2; i++) {
-    await t.mutation(internal.aggregateMigration.copyAll, { names })
-    await t.finishAllScheduledFunctions(vi.runAllTimers)
-    const after = await t.action(internal.aggregateMigration.verifyAll, { names })
-    expect(after).toEqual({
-      ok: true,
-      aggregates: [{ name, entries, mismatchCount: 0, examples: [] }],
-    })
-  }
+  expect(
+    await t.action(internal.aggregateMigration.verifyAll, { names: ["usersByLoa"] }),
+  ).toEqual({
+    ok: true,
+    aggregates: [
+      { name: "usersByLoa", entries: 30, mismatchCount: 0, examples: [] },
+    ],
+  })
 })

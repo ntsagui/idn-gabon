@@ -36,7 +36,7 @@ import { components } from "../_generated/api"
 export type AggregatePhase = "legacy" | "copy" | "shared"
 
 /** Phase d'un agrégat absent de `AGGREGATE_PHASES`. */
-const DEFAULT_PHASE: AggregatePhase = "copy"
+const DEFAULT_PHASE: AggregatePhase = "shared"
 
 /** Phase par agrégat (clé = `name`), quand elle diffère de `DEFAULT_PHASE`. */
 const AGGREGATE_PHASES: Record<string, AggregatePhase> = {}
