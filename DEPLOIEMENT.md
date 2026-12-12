@@ -370,3 +370,28 @@ Téléchargement intégral vérifié ; SHA-256 identique à l’APK signé local
 `c2f233d4224e1a3e769fb29ee933c480f524613aea88c22c6e6d08b98caa124e`.
 Les boutons Android et TestFlight sont tous deux présents et leurs href ont
 été vérifiés sur l’accueil public. Les commits restent locaux, sans push Git.
+
+## 12 décembre 2026 — agrégats regroupés dans un composant partagé
+
+`@convex-dev/aggregate` passe en 0.4.1. Les quatre agrégats sont lus dans le
+composant partagé `aggregate` ; les phases sont décrites dans
+`packages/backend/convex/lib/migratingAggregate.ts`.
+
+- **Convex** : dev `flexible-eel-807`, puis production `flexible-panda-248`
+  (accès `convex-downloads-cloud.env`), deux déploiements chacun. Aucune fonction
+  ni aucun index retiré.
+- **Recopie** : `aggregateMigration:copyAll`, puis `verifyAll` sans écart avant et
+  après la bascule. Production : 2 860 profils, 612 demandes KYC.
+- **Retour arrière** : `DEFAULT_PHASE` à `copy`, puis redéployer. Les anciens
+  composants sont toujours tenus à jour.
+- **Reste à faire** : après quelques jours, retirer `usersByLoa`, `usersByProfile`,
+  `kycByStatus` et `auditByCategory` de `convex.config.ts`.
+
+Pièges constatés :
+
+- `convex deploy --env-file .env.local` ne vise pas le dev mais la production par
+  défaut du projet Convex, `merry-trout-810`, vide et inutilisée. Pour le dev :
+  `convex dev --once`.
+- La CI s'arrête avant le déploiement Convex depuis le 17 novembre : les secrets
+  `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` manquent. Ses secrets Convex sont ceux
+  de l'instance auto-hébergée, qui n'est plus la production.
