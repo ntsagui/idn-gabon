@@ -7,10 +7,13 @@ import { expoPasskeyClient } from "expo-better-auth-passkey";
 import * as SecureStore from "expo-secure-store";
 
 const scheme = Constants.expoConfig?.scheme as string;
-
+const configuredUrl = process.env.EXPO_PUBLIC_CONVEX_SITE_URL;
+const gatewayUrl = configuredUrl?.replace(/\/$/, "") === "https://site.identite.ga"
+  ? "https://actions.identite.ga"
+  : configuredUrl;
 
 export const authClient: any = createAuthClient({
-  baseURL: process.env.EXPO_PUBLIC_CONVEX_SITE_URL,
+  baseURL: gatewayUrl,
   plugins: [
     expoClient({
       scheme,
