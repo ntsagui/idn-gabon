@@ -26,7 +26,10 @@ registerLiveKitGlobals()
 LogBox.ignoreLogs(["findHostInstance_DEPRECATED"])
 void SplashScreen.preventAutoHideAsync()
 
-const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL
+const configuredUrl = process.env.EXPO_PUBLIC_CONVEX_URL
+const convexUrl = configuredUrl?.replace(/\/$/, "") === "https://api.identite.ga"
+  ? "https://realtime.identite.ga"
+  : configuredUrl
 
 if (!convexUrl) {
   throw new Error("Missing EXPO_PUBLIC_CONVEX_URL in apps/mobile/.env.local")
