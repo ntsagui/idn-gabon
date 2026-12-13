@@ -1,3 +1,57 @@
+> **13 décembre 2026 — Production web sur OVH, entrée publique au Gabon.**
+> Les quatre applications web sont déployées depuis `ntsagui/idn-gabon`, branche
+> `main`, projet Dokploy `identite-ga`, environnement `production`, serveur
+> `ovh-ns31518597`. Les déploiements Vercel restent disponibles pour le repli.
+> Convex Cloud `flexible-panda-248` demeure la production. Ne pas utiliser
+> l’ancienne instance auto-hébergée comme source de données.
+
+## Routage et exploitation web
+
+| Domaine | Application Dokploy | Identifiant | Service privé sur OVH |
+| --- | --- | --- | --- |
+| identite.ga | idn-web | `f8NweotCbBZ4KFNtxS5L0` | `idn-ga-web-qiezlu` |
+| admin.identite.ga | idn-admin | `csoBLuBFJ_nlQtq2Z87Mz` | `idn-ga-admin-vdivj8` |
+| developers.identite.ga | idn-developer | `kgUG1uTiWdvZX6CW5_4-E` | `idn-ga-developer-udkbnu` |
+| controllers.identite.ga | idn-controller | `6nUXlsVRj-1abhoEJJQOi` | `idn-ga-controller-eyhhun` |
+
+Les Dockerfiles des dossiers `apps/web`, `apps/admin`, `apps/developer` et
+`apps/controller` se construisent depuis la racine du dépôt. Dokploy surveille
+les dossiers des applications et les dépendances partagées. Chaque service
+écoute sur 8080 dans le réseau Docker privé. Limite de 768 Mio par service.
+Pour chaque livraison, vérifier le SHA et le statut `done` du déploiement le plus
+récent, la santé du conteneur, la page, ses ressources JS et CSS et la route
+`/api/auth/get-session` sans cookie.
+
+Netim publie `102.208.104.151` pour la racine et `edge.identite.ga`.
+Les noms `www`, `admin`, `developers` et `controllers` sont des CNAME vers
+`edge.identite.ga`. TTL 300 secondes. Le routeur de Nkok redirige `www`
+vers la racine. Il gère HTTPS et transmet les requêtes à OVH via WireGuard.
+Les fichiers Traefik `ga-edge.yml` à Nkok et `ga-origin.yml` sur OVH se
+trouvent dans `/etc/dokploy/traefik/dynamic/`. Le réseau est partagé avec
+[les sites consulaires](https://github.com/ntsagui/gabon-diplomatie/blob/main/infra/st-digital/PASSERELLE.md).
+
+Dans Dokploy, `NEXT_PUBLIC_CONVEX_URL` vaut https://realtime.identite.ga.
+Le serveur web utilise `CONVEX_SITE_URL=https://actions.identite.ga` pour
+le proxy HTTP. Ces deux noms pointent sur Nkok et relaient le trafic vers
+Convex Cloud. Garder `NEXT_PUBLIC_CONVEX_SITE_URL=https://site.identite.ga`
+pour les retours d’authentification existants. `NEXT_PUBLIC_SITE_URL`
+correspond au domaine HTTPS de chaque application. Les deux noms canoniques
+`api.identite.ga` et `site.identite.ga` conservent leurs CNAME vers
+`convex.domains`. Les clients déjà distribués continuent de fonctionner.
+
+Pour un repli vers Vercel, vérifier d’abord que les projets servent encore les
+domaines. Restaurer les deux A de la racine (`64.29.17.1`, `216.198.79.1`)
+et les CNAME suivants, sans modifier la messagerie ni les domaines Convex.
+
+| Nom | Ancien CNAME |
+| --- | --- |
+| www | `05534a53fec70112.vercel-dns-017.com` |
+| admin | `52bbc4a4312005fa.vercel-dns-017.com` |
+| developers | `34106a87e5af5a8d.vercel-dns-017.com` |
+| controllers | `848f56cc4a39393e.vercel-dns-017.com` |
+
+## Historique des migrations
+
 > Mise à jour du 13 novembre 2026 : les DNS `api.identite.ga` et
 > `site.identite.ga` pointent actuellement vers Convex Cloud. Le déploiement
 > actif vérifié est `flexible-panda-248`. Le récit de migration ci-dessous
