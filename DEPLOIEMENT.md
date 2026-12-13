@@ -31,9 +31,15 @@ trouvent dans `/etc/dokploy/traefik/dynamic/`. Le réseau est partagé avec
 [les sites consulaires](https://github.com/ntsagui/gabon-diplomatie/blob/main/infra/st-digital/PASSERELLE.md).
 
 Dans Dokploy, `NEXT_PUBLIC_CONVEX_URL` vaut https://realtime.identite.ga.
-Le serveur web utilise `CONVEX_SITE_URL=https://actions.identite.ga` pour
-le proxy HTTP. Ces deux noms pointent sur Nkok et relaient le trafic vers
-Convex Cloud. Garder `NEXT_PUBLIC_CONVEX_SITE_URL=https://site.identite.ga`
+Les quatre serveurs web utilisent `CONVEX_SITE_URL=https://site.identite.ga`
+pour joindre directement Convex Cloud depuis OVH. Les clients mobiles et web
+conservent leurs URL publiques. Chez Netim, seuls `realtime.identite.ga`
+et `actions.identite.ga` sont délégués aux serveurs de noms
+`geo-eu.consulat.ga` et `geo-ga.consulat.ga` pour privilégier OVH en Europe et
+Nkok ailleurs. Le choix dépend du résolveur ou du préfixe transmis.
+La [procédure GeoDNS](https://github.com/ntsagui/gabon-diplomatie/blob/main/infra/st-digital/geodns/README.md)
+décrit les contrôles, le repli et les certificats DNS-01 des deux passerelles.
+Garder `NEXT_PUBLIC_CONVEX_SITE_URL=https://site.identite.ga`
 pour les retours d’authentification existants. `NEXT_PUBLIC_SITE_URL`
 correspond au domaine HTTPS de chaque application. Les deux noms canoniques
 `api.identite.ga` et `site.identite.ga` conservent leurs CNAME vers
