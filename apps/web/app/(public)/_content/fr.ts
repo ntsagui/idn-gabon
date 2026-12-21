@@ -1023,7 +1023,7 @@ export const verifier = {
 export const companyLetter = {
   eyebrow: "COURRIERS D’ENTREPRISE",
   title: "Vérifier un courrier de NTSAGUI Digital",
-  help: "Photographiez le code circulaire en haut à droite de la première page ou choisissez une image de ce code. Cadrez le cercle entier, bien de face.",
+  help: "Dans le PDF, cliquez sur le code circulaire ou sur « Vérifié par identite.ga ». Sur papier, photographiez de face le cercle entier, en haut à droite de la première page. Vous pouvez aussi choisir une image du code.",
   privacy: "L’image reste sur votre appareil. Seule la référence lue dans les anneaux est transmise au registre de signature.",
   photo: "Photographier le code",
   file: "Choisir une image",
