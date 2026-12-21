@@ -41,6 +41,7 @@ export const footer = {
     { href: "/legal/accessibilite", label: "Accessibilité" },
     { href: "/contact", label: "Contact" },
     { href: "/verifier", label: "Vérifier un acte officiel" },
+    { href: "/verify", label: "Vérifier un courrier NTSAGUI Digital" },
   ],
   skipToMain: "Aller au contenu principal",
 } as const;
@@ -1018,3 +1019,26 @@ export const verifier = {
     },
   },
 } as const;
+
+export const companyLetter = {
+  eyebrow: "COURRIERS D’ENTREPRISE",
+  title: "Vérifier un courrier de NTSAGUI Digital",
+  help: "Photographiez le code circulaire en haut à droite de la première page ou choisissez une image de ce code. Cadrez le cercle entier, bien de face.",
+  privacy: "L’image reste sur votre appareil. Seule la référence lue dans les anneaux est transmise au registre de signature.",
+  photo: "Photographier le code",
+  file: "Choisir une image",
+  loading: "Vérification en cours…",
+  official: "Vérifier un acte officiel avec son code à 12 caractères",
+  unreadable: "Code illisible ou incompatible. Reprenez une photo nette du cercle entier, de préférence en gros plan.",
+  unknown: "Le registre ne reconnaît pas ce courrier. La signature ne peut pas être confirmée.",
+  unavailable: "Le registre ne permet pas de confirmer la signature pour le moment. Réessayez plus tard.",
+  registered: "Signature enregistrée par NTSAGUI Digital",
+  signed: "Signé le",
+  stamped: "Signé et tamponné le",
+  pageCount: (count: number) => count === 1 ? "1 page" : count.toLocaleString("fr-FR") + " pages",
+  compare: "Le code de la première page identifie la signature de tout le document. Comparez votre PDF au fichier signé pour en vérifier le contenu. La comparaison se fait sur votre appareil, sans envoyer le PDF.",
+  pdf: "Comparer mon PDF",
+  same: "Le PDF correspond au fichier signé.",
+  different: "Le PDF diffère du fichier signé.",
+  invalidPdf: "Comparaison impossible. Choisissez un fichier PDF de moins de 50 Mo.",
+} as const
