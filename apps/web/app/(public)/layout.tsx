@@ -10,7 +10,7 @@ export default function PublicLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div className="flex min-h-svh flex-col bg-background has-[[data-reader=scan]]:min-h-0 has-[[data-reader=scan]]:h-dvh has-[[data-reader=scan]]:overflow-hidden [&:has([data-reader=scan])>:not(main)]:hidden">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-lg"

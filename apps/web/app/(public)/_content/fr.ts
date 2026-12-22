@@ -1023,7 +1023,7 @@ export const verifier = {
 export const companyLetter = {
   eyebrow: "SIGNATURE ÉLECTRONIQUE",
   title: "Vérifier un document signé",
-  help: "Scannez le code circulaire ou le QR carré. Vous pouvez aussi importer une photo ou un PDF pour lire le code sur la première ou la dernière page.",
+  help: "Scannez le sceau circulaire ou le QR carré pour consulter les informations de signature et le document.",
   start: "Scanner en direct",
   stop: "Arrêter la caméra",
   frame: "Centrez le code entier dans le cadre et rapprochez-vous jusqu’à ce que les anneaux soient nets.",
