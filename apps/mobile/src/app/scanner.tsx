@@ -85,6 +85,7 @@ export default function Scanner() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated } = useConvexAuth();
   const [permission, requestPermission] = useCameraPermissions();
+  const [fallback, setFallback] = React.useState(false);
   const [permissionChecked, setPermissionChecked] = React.useState(false);
   const requested = React.useRef(false);
   const approveSession = useMutation(api.crossDevice.approveSession);
@@ -167,7 +168,14 @@ export default function Scanner() {
   if (state.view === 'document') {
     const url = documentReaderUrl(state.token, state.demarche);
     const reader = embeddedReaderUrl(state.token, state.demarche);
-    const uri = reader && !state.token && !permission?.granted ? reader + '?import=1' : reader;
+    const importOnly = !state.token && !permission?.granted;
+    const uri = reader && (fallback
+      ? url + (importOnly ? '?mobile=import' : '?mobile=1')
+      : importOnly ? reader + '?import=1' : reader);
+    function unavailable() {
+      if (!fallback) setFallback(true);
+      else setError('Connexion au lecteur impossible.');
+    }
     if (uri) {
       return (
         <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
@@ -198,9 +206,9 @@ export default function Scanner() {
                 handled.current = false;
                 onScanned(nativeEvent.data);
               }}
-              onError={() => setError('Connexion au lecteur impossible.')}
+              onError={unavailable}
               onHttpError={({ nativeEvent }) => {
-                if (nativeEvent.url === uri) setError('Le lecteur est temporairement indisponible.');
+                if (nativeEvent.url === uri) unavailable();
               }}
             />
           ) : (
