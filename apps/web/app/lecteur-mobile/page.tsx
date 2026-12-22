@@ -11,7 +11,7 @@ export default async function MobileReader({ searchParams }: {
   const token = companyToken(params.reference)
   const initial = params.reference !== undefined ? await verifyCompanyLetter(token) : null
   return (
-    <main className="mx-auto max-w-xl p-3" data-reader="mobile">
+    <main data-reader="mobile">
       <CompanyReader initial={initial} reference={token ?? undefined} embedded autoStart={!initial && !params.import} />
     </main>
   )

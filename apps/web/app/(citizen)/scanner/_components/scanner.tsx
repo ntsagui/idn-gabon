@@ -136,7 +136,6 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
       <Viewfinder
         verifying={state.view === "verifying"}
         onScanned={onScanned}
-        onManual={() => router.push("/scanner?saisie=1")}
       />
     )
   }
@@ -342,36 +341,24 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
 }
 
 /** Viseur sombre : flux de la caméra, réticule, lecture du QR. */
-function Viewfinder({ verifying, onScanned, onManual }: { verifying: boolean; onScanned: (data: string) => void; onManual: () => void }) {
+function Viewfinder({ verifying, onScanned }: { verifying: boolean; onScanned: (data: string) => void }) {
   const videoRef = React.useRef<HTMLVideoElement>(null)
   const camera = useDocumentCamera(videoRef, onScanned, !verifying)
 
   const message = verifying
     ? "Vérification de la signature…"
     : camera === "unsupported"
-      ? "Lecture caméra indisponible. Importe le document ou saisis le code de l’acte."
+      ? "Lecture caméra indisponible."
       : camera === "denied"
-        ? "Autorise l’appareil photo ou importe le document."
+        ? "Autorise l’appareil photo dans les réglages."
         : camera === "unavailable"
-          ? "Aucune caméra disponible. Importe le document ou saisis le code de l’acte."
+          ? "Aucune caméra disponible."
           : "Centre un seul QR code ou sceau circulaire dans le cadre. Garde le téléphone immobile."
 
   return (
     <Screen
       width="wide"
       header={<AppBar title="Scanner un code" back="/dashboard" backIcon="close" />}
-      footer={
-        <>
-          {!verifying && (
-            <IdnButton href="/verify" full leadIcon={<Icon name="file" size={18} />}>
-              Importer un document ou une photo
-            </IdnButton>
-          )}
-          <IdnButton variant="secondary" full onClick={onManual} disabled={verifying} className="min-h-[50px] text-[15px]">
-            Saisir le code de l’acte
-          </IdnButton>
-        </>
-      }
       contentClassName="flex flex-col px-0 pb-0 md:pb-6"
     >
       <div className="relative flex min-h-[min(70svh,560px)] flex-1 flex-col items-center justify-center overflow-hidden bg-[#0E110D] px-6 py-10 md:mt-4 md:rounded-[20px]">

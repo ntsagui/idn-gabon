@@ -192,6 +192,8 @@ export default function Scanner() {
             <WebView
               key={uri}
               source={{ uri }}
+              scrollEnabled={false}
+              bounces={false}
               incognito
               cacheEnabled={false}
               startInLoadingState
@@ -214,12 +216,7 @@ export default function Scanner() {
           ) : (
             <IdnLottie name="loader" size={64} loop />
           )}
-          <View style={{ paddingHorizontal: 12 }}>
-            <IdnButton t={t} full variant="ghost" onPress={() => { handled.current = false; setError(null); setState({ view: 'scan' }); }}>
-              QR de connexion ou scanner natif
-            </IdnButton>
-            <IdnButton t={t} full variant="ghost" onPress={() => setState({ view: 'manual' })}>Saisir le code de l’acte</IdnButton>
-          </View>
+
         </View>
       );
     }
