@@ -1,3 +1,4 @@
+import { useStartupUpdate } from "@/lib/use-startup-update"
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react"
 import { ConvexReactClient, useConvexAuth, useQuery } from "convex/react"
 import { Stack } from "expo-router"
@@ -53,7 +54,8 @@ export default function RootLayout() {
   // chargement ici couvre le dev client et les mises à jour OTA. Une police
   // manquante ne doit jamais bloquer l'app : on continue en police système.
   const [fontsLoaded, fontError] = useFonts(IDN_FONTS)
-  const ready = fontsLoaded || !!fontError
+  const updateReady = useStartupUpdate()
+  const ready = updateReady && (fontsLoaded || !!fontError)
   React.useEffect(() => {
     if (ready) void SplashScreen.hideAsync()
   }, [ready])
