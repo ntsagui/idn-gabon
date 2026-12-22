@@ -111,7 +111,7 @@ export default function Home() {
             <Text style={{ fontSize: 13, color: t.muted }}>Bonjour,</Text>
             <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: t.ink }}>{fullName || ' '}</Text>
           </View>
-          <IconButton icon="scanLine" label="Vérifier un acte officiel" onPress={() => router.push('/scanner')} />
+          <IconButton icon="scanLine" label="Scanner un document signé ou un QR code" onPress={() => router.push('/scanner')} />
           <IconButton icon="bell" label={unread ? `Notifications, ${unread} non lues` : 'Notifications'} badge={!!unread} onPress={() => router.push('/notifications')} />
         </View>
       }

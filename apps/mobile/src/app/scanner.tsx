@@ -2,6 +2,7 @@ import React from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { WebView } from 'react-native-webview';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as WebBrowser from 'expo-web-browser';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
@@ -28,7 +29,7 @@ import {
   verifyResultTitle,
   type VerifyResult,
 } from '@/lib/official-act';
-import { classifyScan, documentReaderUrl } from '@/lib/scan-target';
+import { classifyScan, documentReaderUrl, embeddedReaderUrl } from '@/lib/scan-target';
 
 type State =
   | { view: 'scan' }
@@ -84,9 +85,12 @@ export default function Scanner() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated } = useConvexAuth();
   const [permission, requestPermission] = useCameraPermissions();
+  const [fallback, setFallback] = React.useState(false);
+  const [permissionChecked, setPermissionChecked] = React.useState(false);
+  const requested = React.useRef(false);
   const approveSession = useMutation(api.crossDevice.approveSession);
   const cancelSession = useMutation(api.crossDevice.cancelSession);
-  const [state, setState] = React.useState<State>({ view: 'scan' });
+  const [state, setState] = React.useState<State>({ view: 'document' });
   const [manual, setManual] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -96,8 +100,11 @@ export default function Scanner() {
   const deviceStatus = useQuery(api.crossDevice.getStatus, state.view === 'device' ? { sessionCode: state.code } : 'skip');
 
   React.useEffect(() => {
-    if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
-  }, [permission, requestPermission]);
+    if (!permission || requested.current || state.view !== 'document' || state.token) return;
+    requested.current = true;
+    if (permission.granted || !permission.canAskAgain) setPermissionChecked(true);
+    else void requestPermission().catch(() => undefined).finally(() => setPermissionChecked(true));
+  }, [permission, requestPermission, state]);
 
   const verifyAct = React.useCallback(async (code: string) => {
     setState({ view: 'verifying', code });
@@ -123,7 +130,7 @@ export default function Scanner() {
   }
 
   React.useEffect(() => {
-    if (qr) onScanned(qr);
+    if (typeof qr === 'string' && classifyScan(qr).kind !== 'cross-device') onScanned(qr);
     // Une seule fois, au premier rendu avec le paramètre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qr]);
@@ -132,7 +139,7 @@ export default function Scanner() {
     handled.current = false;
     setError(null);
     setManual('');
-    setState({ view: 'scan' });
+    setState({ view: 'document' });
   }
 
   async function approve(code: string) {
@@ -160,6 +167,62 @@ export default function Scanner() {
   // Démonter la caméra Expo avant d'ouvrir le lecteur photo du navigateur.
   if (state.view === 'document') {
     const url = documentReaderUrl(state.token, state.demarche);
+    const reader = embeddedReaderUrl(state.token, state.demarche);
+    const importOnly = !state.token && !permission?.granted;
+    const uri = reader && (fallback
+      ? url + (importOnly ? '?mobile=import' : '?mobile=1')
+      : importOnly ? reader + '?import=1' : reader);
+    function unavailable() {
+      if (!fallback) setFallback(true);
+      else setError('Connexion au lecteur impossible.');
+    }
+    if (uri) {
+      return (
+        <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+          <AppBar title="Vérifier un document" onBack={state.token ? restart : () => router.back()} backIcon="close" />
+          {error ? (
+            <View style={{ padding: 16 }}>
+              <ErrorNote>{error}</ErrorNote>
+              <IdnButton t={t} full onPress={() => setError(null)}>Réessayer</IdnButton>
+              <IdnButton t={t} full variant="ghost" onPress={() => void WebBrowser.openBrowserAsync(url).catch(() => setError('Lecteur indisponible.'))}>
+                Ouvrir sur Identité.ga
+              </IdnButton>
+            </View>
+          ) : permissionChecked || state.token ? (
+            <WebView
+              key={uri}
+              source={{ uri }}
+              incognito
+              cacheEnabled={false}
+              startInLoadingState
+              allowsInlineMediaPlayback
+              mediaPlaybackRequiresUserAction={false}
+              mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
+              allowsLinkPreview={false}
+              originWhitelist={['*']}
+              onShouldStartLoadWithRequest={request => request.url === uri}
+              onMessage={({ nativeEvent }) => {
+                if (nativeEvent.url !== uri || nativeEvent.data.length > 4096) return;
+                handled.current = false;
+                onScanned(nativeEvent.data);
+              }}
+              onError={unavailable}
+              onHttpError={({ nativeEvent }) => {
+                if (nativeEvent.url === uri) unavailable();
+              }}
+            />
+          ) : (
+            <IdnLottie name="loader" size={64} loop />
+          )}
+          <View style={{ paddingHorizontal: 12 }}>
+            <IdnButton t={t} full variant="ghost" onPress={() => { handled.current = false; setError(null); setState({ view: 'scan' }); }}>
+              QR de connexion ou scanner natif
+            </IdnButton>
+            <IdnButton t={t} full variant="ghost" onPress={() => setState({ view: 'manual' })}>Saisir le code de l’acte</IdnButton>
+          </View>
+        </View>
+      );
+    }
     return (
       <Screen
         header={<AppBar title="Document signé" onBack={restart} />}
@@ -215,8 +278,8 @@ export default function Scanner() {
         </View>
         <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
           <IdnButton t={t} full disabled={state.view === 'verifying'} style={{ marginBottom: 10 }}
-            onPress={() => { handled.current = true; setState({ view: 'document' }); }}>
-            Lire un code circulaire
+            onPress={() => { restart(); }}>
+            Scanner un sceau ou importer un PDF
           </IdnButton>
           <Pressable
             onPress={() => setState({ view: 'manual' })}
