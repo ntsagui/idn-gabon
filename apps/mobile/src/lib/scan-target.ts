@@ -46,3 +46,12 @@ export function classifyScan(raw: string): ScanTarget {
   if (act) return { kind: 'act', code: act };
   return { kind: 'unknown' };
 }
+
+// Seuls les sceaux d’entreprise v8 sont traités directement par le lecteur IDN.
+// Le registre valide la référence et la signature avant tout affichage.
+export function embeddedReaderUrl(token?: string, demarche = false): string | null {
+  const base = 'https://identite.ga/lecteur-mobile';
+  if (!token) return base;
+  if (demarche || !UUID.test(token) || token[14] !== '8') return null;
+  return base + '?reference=' + token.toLowerCase();
+}

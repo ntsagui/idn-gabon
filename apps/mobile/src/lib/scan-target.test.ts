@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyScan, documentReaderUrl } from './scan-target';
+import { classifyScan, documentReaderUrl, embeddedReaderUrl } from './scan-target';
 
 describe('classifyScan', () => {
   it('reconnaît un acte officiel par son URL de vérification ou son code', () => {
@@ -51,4 +51,14 @@ describe('Sceaux de documents signés', () => {
     expect(documentReaderUrl('../redirect')).toBe('https://identite.ga/verify');
     expect(documentReaderUrl()).toBe('https://identite.ga/verify');
   });
+});
+
+it('ouvre le lecteur des anneaux par défaut et conserve les registres externes', () => {
+  const url = 'https://identite.ga/lecteur-mobile';
+  const token = '01020304-0506-8008-800a-0b0c08f40da3';
+  expect(embeddedReaderUrl()).toBe(url);
+  expect(embeddedReaderUrl(token.toUpperCase())).toBe(url + '?reference=' + token);
+  expect(embeddedReaderUrl(token, true)).toBeNull();
+  expect(embeddedReaderUrl(token + '?redirect=x')).toBeNull();
+  expect(embeddedReaderUrl('0f8a2c7e-3b1d-4c55-9a0e-6d2f1b7c8e90')).toBeNull();
 });

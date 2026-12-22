@@ -7,6 +7,8 @@ import { companyLetter as text } from "../_content/fr"
 
 export function VerifiedPreview({ file, token, hash, close }: { file: File | null; token?: string; hash: string; close: () => void }) {
   const view = useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = useState(false)
+  const [attempt, retry] = useState(0)
   const [number, select] = useState(1)
   const [count, setCount] = useState(0)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
@@ -14,6 +16,7 @@ export function VerifiedPreview({ file, token, hash, close }: { file: File | nul
   useEffect(() => {
     const host = view.current
     if (!host) return
+    host.parentElement?.scrollIntoView?.({ block: "start" })
     let disposed = false
     let task: import("pdfjs-dist").PDFDocumentLoadingTask | undefined
     async function render() {
@@ -72,7 +75,7 @@ export function VerifiedPreview({ file, token, hash, close }: { file: File | nul
       host.replaceChildren()
       void task?.destroy()
     }
-  }, [file, number, token, hash])
+  }, [file, number, token, hash, attempt])
 
   function go(next: number) {
     setStatus("loading")
@@ -86,7 +89,11 @@ export function VerifiedPreview({ file, token, hash, close }: { file: File | nul
         <Button type="button" variant="outline" onClick={close}>{text.close}</Button>
       </div>
       {status !== "ready" && <p>{status === "loading" ? text.loadingPage : text.previewError}</p>}
-      <div ref={view} className="overflow-hidden rounded-lg border" role="img" aria-label={text.page(number, count)} />
+      {status === "error" && <Button onClick={() => { setStatus("loading"); retry(n => n + 1) }}>Réessayer</Button>}
+      {status === "ready" && <Button variant="outline" type="button" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+        {zoom ? "Réduire" : "Agrandir"}
+      </Button>}
+      <div ref={view} className={zoom ? "overflow-auto rounded-lg border [&>canvas]:min-w-[850px]" : "overflow-hidden rounded-lg border"} role="img" aria-label={text.page(number, count)} />
       {count > 0 && <div className="flex flex-wrap items-center justify-between gap-1">
         <Button type="button" variant="outline" disabled={number <= 1 || status === "loading"} onClick={() => go(number - 1)}>{text.previous}</Button>
         <span>{text.page(number, count)}</span>
