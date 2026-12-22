@@ -11,6 +11,8 @@ import { useDocumentCamera } from "../../(citizen)/scanner/_components/use-docum
 import type { LetterResult } from "../../../lib/company-seal/registry"
 import { formatActDate } from "../../../lib/official-act-verification"
 import { companyLetter as content } from "../_content/fr"
+import { VerifiedPreview } from "./_preview"
+import { matchesSignedPdf } from "../../../lib/company-seal/compare"
 import { verifySeal } from "./_action"
 
 function LocalFile({
@@ -43,16 +45,34 @@ function LocalFile({
   )
 }
 
-export function CompanyReader({ initial }: { initial: LetterResult | null }) {
+export function CompanyReader({ initial, reference }: { initial: LetterResult | null; reference?: string }) {
   const [result, setResult] = useState(initial)
   const [comparison, setComparison] = useState<string>("")
+  const [token, setToken] = useState(reference)
+  const [preview, setPreview] = useState<File | "registry" | null>(null)
   const [busy, setBusy] = useState(false)
 
   const video = useRef<HTMLVideoElement>(null)
   const [live, setLive] = useState(false)
   const locked = useRef(false)
 
-  const openDocument = useCallback(async (path: string | null) => {
+  const compare = useCallback(async (file: File, expected: string) => {
+    setBusy(true)
+    setComparison("")
+    setPreview(null)
+    try {
+      const outcome = await matchesSignedPdf(file, expected)
+      setComparison(outcome === "invalid" ? content.invalidPdf : content[outcome])
+      if (outcome === "same") setPreview(file)
+    } catch {
+      setComparison(content.invalidPdf)
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  const openDocument = useCallback(async (path: string | null, file?: File) => {
+    setPreview(null)
     setLive(false)
     setComparison("")
     if (!path) {
@@ -66,13 +86,18 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
     setBusy(true)
     setResult(null)
     try {
-      setResult(await verifySeal(path.slice("/verify/".length)))
+      setToken(path.slice("/verify/".length))
+      const verified = await verifySeal(path.slice("/verify/".length))
+      setResult(verified)
+      if (verified.kind === "registered" && file?.type === "application/pdf") {
+        await compare(file, verified.pdfSha256)
+      }
     } catch {
       setResult({ kind: "unavailable" })
     } finally {
       setBusy(false)
     }
-  }, [])
+  }, [compare])
 
   const onScanned = useCallback((raw: string) => {
     if (locked.current) return
@@ -86,26 +111,7 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
     setResult(null)
     setComparison("")
     try {
-      await openDocument(await scanDocument(file).catch(() => null))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function compare(file: File) {
-    if (result?.kind !== "registered") return
-    setBusy(true)
-    setComparison("")
-    try {
-      if (file.type !== "application/pdf" || file.size > 50_000_000) {
-        setComparison(content.invalidPdf)
-        return
-      }
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
-      const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
-      setComparison(hex === result.pdfSha256 ? content.same : content.different)
-    } catch {
-      setComparison(content.invalidPdf)
+      await openDocument(await scanDocument(file).catch(() => null), file)
     } finally {
       setBusy(false)
     }
@@ -117,6 +123,7 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
         <Button disabled={busy} onClick={() => {
           locked.current = false
           setResult(null)
+          setPreview(null)
           setLive(!live)
         }}>
           <Camera aria-hidden="true" />
@@ -140,9 +147,11 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
               {result.stamped ? content.stamped : content.signed} {formatActDate(result.issuedAt)}
               {result.pageCount !== undefined && <> · {content.pageCount(result.pageCount)}</>}
             </p>
-            <p>{content.compare}</p>
-            <LocalFile mode="pdf" disabled={busy} onSelect={compare} />
+            {!preview && token && <Button disabled={busy} onClick={() => setPreview("registry")}>{content.showOriginal}</Button>}
+            {!preview && <p>{content.compare}</p>}
+            {!preview && <LocalFile mode="pdf" disabled={busy} onSelect={file => void compare(file, result.pdfSha256)} />}
             {comparison && <p className="font-semibold">{comparison}</p>}
+            {preview && <VerifiedPreview file={preview === "registry" ? null : preview} token={token} hash={result.pdfSha256} close={() => setPreview(null)} />}
           </>
         ) : result ? (
           <p className="border-l-2 border-idn-yellow pl-3">{content[result.kind]}</p>

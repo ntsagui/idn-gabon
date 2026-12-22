@@ -33,7 +33,7 @@ export default async function CompanyLetterPage({
       <PageHero eyebrow={content.eyebrow} title={content.title} sub={content.help} />
       <section className="mx-auto w-full max-w-[1180px] px-4 pb-15 md:px-7">
         <Card className="max-w-[620px] p-6">
-          <CompanyReader initial={result} />
+          <CompanyReader initial={result} reference={code?.[0]} />
         </Card>
         <Link href="/verifier" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
           {content.official}
