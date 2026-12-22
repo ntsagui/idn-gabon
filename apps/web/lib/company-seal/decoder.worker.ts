@@ -1,6 +1,6 @@
-import { decodeSealCodes } from "./decoder"
+import { decodePage } from "./decode-page"
 
-// L'analyse d'une photo en pleine résolution ne doit pas bloquer l'interface.
-globalThis.onmessage = ({ data: { data, width, height } }: MessageEvent<ImageData>) => {
-  globalThis.postMessage(decodeSealCodes(data, width, height))
+// Les anneaux et le QR classique sont analysés localement, y compris sous Safari.
+globalThis.onmessage = ({ data }: MessageEvent<ImageData>) => {
+  globalThis.postMessage(decodePage(data))
 }

@@ -16,6 +16,8 @@ import { Card, DetailRow, ErrorNote, Note } from "@/app/_components/idn/list"
 import { IdnLottie } from "@/app/_components/idn/lottie"
 import { Screen } from "@/app/_components/idn/screen"
 import { classifyScan } from "@/lib/citizen/scan-target"
+import { documentPath } from "@/lib/company-seal/document-path"
+import { useDocumentCamera } from "./use-document-camera"
 import {
   formatActDate,
   formatVerificationCodeForDisplay,
@@ -30,25 +32,14 @@ import {
 type State =
   | { view: "scan" }
   | { view: "manual" }
-  | { view: "verifying"; code: string }
+  | { view: "verifying" }
   | { view: "act"; code: string; result: VerifyResult }
   | { view: "device"; code: string }
   | { view: "device-done" }
   | { view: "presentation" }
   | { view: "unknown" }
 
-/** Lecteur de QR du navigateur (API Shape Detection), absent de Firefox et Safari. */
-type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> }
-type DetectorCtor = new (opts: { formats: string[] }) => Detector
-
-/** Pourquoi la caméra ne lit pas : navigateur sans lecteur, refus, pas de caméra. */
-type CameraState = "starting" | "on" | "unsupported" | "denied" | "unavailable"
-
-/**
- * Scanner (apps/mobile/src/app/scanner.tsx) : vérifier un acte officiel ou
- * connecter un autre appareil. La caméra lit le QR quand le navigateur sait
- * le faire (`BarcodeDetector`) ; sinon on saisit le code imprimé sous le QR.
- */
+/** Vérifie un document ou demande l’approbation d’une connexion à un autre appareil. */
 export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -66,7 +57,7 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
 
   const verifyAct = React.useCallback(
     async (code: string) => {
-      setState({ view: "verifying", code })
+      setState({ view: "verifying" })
       if (new URLSearchParams(window.location.search).has("saisie")) router.replace("/scanner")
       const endpoints = verifyEndpoints(apiBaseUrl, code)
       if (!endpoints) return setState({ view: "act", code, result: { kind: "unknown" } })
@@ -88,7 +79,13 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
       const target = classifyScan(data)
       if (target.kind === "act") void verifyAct(target.code)
       else if (target.kind === "cross-device") setState({ view: "device", code: target.code })
-      else setState({ view: target.kind })
+      else if (target.kind === "presentation") setState({ view: "presentation" })
+      else {
+        const path = documentPath(data)
+        if (!path) return setState({ view: "unknown" })
+        setState({ view: "verifying" })
+        window.location.assign(path)
+      }
     },
     [verifyAct]
   )
@@ -269,7 +266,7 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
           <p className="mt-1.5 max-w-md text-sm leading-5 text-idn-muted">
             {state.view === "presentation"
               ? "Seuls les agents habilités peuvent vérifier la carte IDN d’une autre personne, depuis leur outil de contrôle."
-              : "Ce QR n’est ni un acte officiel ni une demande de connexion IDN. Par sécurité, il n’est pas ouvert."}
+              : "Ce code ne correspond à aucun format reconnu par Identité.ga. Par sécurité, il n’est pas ouvert."}
           </p>
         </div>
       </Screen>
@@ -347,72 +344,33 @@ export function Scanner({ apiBaseUrl }: { apiBaseUrl: string }) {
 /** Viseur sombre : flux de la caméra, réticule, lecture du QR. */
 function Viewfinder({ verifying, onScanned, onManual }: { verifying: boolean; onScanned: (data: string) => void; onManual: () => void }) {
   const videoRef = React.useRef<HTMLVideoElement>(null)
-  const [camera, setCamera] = React.useState<CameraState>("starting")
-
-  React.useEffect(() => {
-    const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector
-    if (!Ctor || !navigator.mediaDevices?.getUserMedia) {
-      setCamera("unsupported")
-      return
-    }
-    let stream: MediaStream | null = null
-    let timer: ReturnType<typeof setInterval> | null = null
-    let stopped = false
-    const detector = new Ctor({ formats: ["qr_code"] })
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" }, audio: false })
-      .then(async (s) => {
-        if (stopped) return s.getTracks().forEach((t) => t.stop())
-        stream = s
-        const video = videoRef.current
-        if (!video) return
-        video.srcObject = s
-        await video.play().catch(() => {})
-        setCamera("on")
-        let running = false
-        timer = setInterval(async () => {
-          if (running || video.readyState < 2) return
-          running = true
-          try {
-            const codes = await detector.detect(video)
-            const value = codes[0]?.rawValue
-            if (value) onScanned(value)
-          } catch {
-            // Image illisible : on retente au tour suivant.
-          } finally {
-            running = false
-          }
-        }, 250)
-      })
-      .catch((e: unknown) => {
-        const name = (e as { name?: string })?.name
-        setCamera(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable")
-      })
-    return () => {
-      stopped = true
-      if (timer) clearInterval(timer)
-      stream?.getTracks().forEach((t) => t.stop())
-    }
-  }, [onScanned])
+  const camera = useDocumentCamera(videoRef, onScanned, !verifying)
 
   const message = verifying
     ? "Vérification de la signature…"
     : camera === "unsupported"
-      ? "Ton navigateur ne sait pas lire les QR codes. Saisis le code imprimé sous le QR."
+      ? "Lecture caméra indisponible. Importe le document ou saisis le code de l’acte."
       : camera === "denied"
-        ? "Autorise l’appareil photo pour lire le QR, ou saisis le code imprimé sous le QR."
+        ? "Autorise l’appareil photo ou importe le document."
         : camera === "unavailable"
-          ? "Aucune caméra disponible. Saisis le code imprimé sous le QR."
-          : "Vise le QR code imprimé en bas de l’acte."
+          ? "Aucune caméra disponible. Importe le document ou saisis le code de l’acte."
+          : "Centre un seul QR code ou sceau circulaire dans le cadre. Garde le téléphone immobile."
 
   return (
     <Screen
       width="wide"
-      header={<AppBar title="Vérifier un acte officiel" back="/dashboard" backIcon="close" />}
+      header={<AppBar title="Scanner un code" back="/dashboard" backIcon="close" />}
       footer={
-        <IdnButton variant="secondary" full onClick={onManual} disabled={verifying} className="min-h-[50px] text-[15px]">
-          Saisir le code de l’acte
-        </IdnButton>
+        <>
+          {!verifying && (
+            <IdnButton href="/verify" full leadIcon={<Icon name="file" size={18} />}>
+              Importer un document ou une photo
+            </IdnButton>
+          )}
+          <IdnButton variant="secondary" full onClick={onManual} disabled={verifying} className="min-h-[50px] text-[15px]">
+            Saisir le code de l’acte
+          </IdnButton>
+        </>
       }
       contentClassName="flex flex-col px-0 pb-0 md:pb-6"
     >

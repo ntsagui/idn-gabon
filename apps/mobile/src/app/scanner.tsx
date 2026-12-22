@@ -28,11 +28,12 @@ import {
   verifyResultTitle,
   type VerifyResult,
 } from '@/lib/official-act';
-import { classifyScan } from '@/lib/scan-target';
+import { classifyScan, documentReaderUrl } from '@/lib/scan-target';
 
 type State =
   | { view: 'scan' }
   | { view: 'manual' }
+  | { view: 'document'; token?: string; demarche?: true }
   | { view: 'verifying'; code: string }
   | { view: 'act'; code: string; result: VerifyResult }
   | { view: 'device'; code: string }
@@ -116,6 +117,7 @@ export default function Scanner() {
     const target = classifyScan(data);
     handled.current = true;
     if (target.kind === 'act') void verifyAct(target.code);
+    else if (target.kind === 'document') setState({ view: 'document', token: target.token, demarche: target.demarche });
     else if (target.kind === 'cross-device') setState({ view: 'device', code: target.code });
     else setState({ view: target.kind });
   }
@@ -155,6 +157,35 @@ export default function Scanner() {
     }
   }
 
+  // Démonter la caméra Expo avant d'ouvrir le lecteur photo du navigateur.
+  if (state.view === 'document') {
+    const url = documentReaderUrl(state.token, state.demarche);
+    return (
+      <Screen
+        header={<AppBar title="Document signé" onBack={restart} />}
+        footer={
+          <>
+            <IdnButton t={t} full onPress={() => {
+              setError(null);
+              void WebBrowser.openBrowserAsync(url).catch(() => setError('Impossible d’ouvrir le lecteur. Réessaie.'));
+            }}>
+              {state.token ? 'Vérifier la référence' : 'Ouvrir le lecteur'}
+            </IdnButton>
+            <IdnButton t={t} full variant="ghost" onPress={restart}>Revenir au scanner</IdnButton>
+          </>
+        }
+      >
+        <Text accessibilityRole="header" style={{ marginTop: 20, fontSize: 20, fontWeight: '600', color: t.ink }}>
+          {state.token ? 'Référence détectée' : 'Code circulaire'}
+        </Text>
+        <Note>{state.token
+          ? 'Consulte le registre pour contrôler la signature avant de te fier au document.'
+          : 'Dans le lecteur Identité.ga, photographie le code de face, en gardant tous les anneaux dans le cadre, ou importe une image.'}</Note>
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+      </Screen>
+    );
+  }
+
   // ── Viseur sombre ───────────────────────────────────────────────────────
   if (state.view === 'scan' || state.view === 'verifying') {
     const canScan = !!permission?.granted && state.view === 'scan';
@@ -170,19 +201,23 @@ export default function Scanner() {
           />
         ) : null}
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,17,13,0.55)' }} />
-        <AppBar title="Vérifier un acte officiel" onBack={() => router.back()} backIcon="close" tone="dark" border={false} />
+        <AppBar title="Vérifier un document" onBack={() => router.back()} backIcon="close" tone="dark" border={false} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Reticle scanning={state.view === 'scan'} />
           <Text accessibilityLiveRegion="polite" style={{ marginTop: 28, fontSize: 15, color: '#F2F0E8', textAlign: 'center', paddingHorizontal: 32 }}>
             {state.view === 'verifying'
               ? 'Vérification de la signature…'
               : permission && !permission.granted
-                ? 'Autorise l’appareil photo pour lire le QR, ou saisis le code imprimé sous le QR.'
-                : 'Vise le QR code imprimé en bas de l’acte.'}
+                ? 'Autorise l’appareil photo, importe une image du code circulaire ou saisis le code de l’acte.'
+                : 'Vise le QR carré ou choisis le lecteur de code circulaire.'}
           </Text>
           {state.view === 'verifying' ? <IdnLottie name="loader" size={64} loop style={{ marginTop: 12 }} /> : null}
         </View>
         <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
+          <IdnButton t={t} full disabled={state.view === 'verifying'} style={{ marginBottom: 10 }}
+            onPress={() => { handled.current = true; setState({ view: 'document' }); }}>
+            Lire un code circulaire
+          </IdnButton>
           <Pressable
             onPress={() => setState({ view: 'manual' })}
             disabled={state.view === 'verifying'}

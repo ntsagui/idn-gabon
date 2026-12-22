@@ -1,11 +1,13 @@
 "use client"
 
 import { Camera, FileCheck2, ImagePlus } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
 import { Button } from "@repo/ui/components/button"
 
-import { scanCompanySeal } from "../../../lib/company-seal/read"
+import { documentPath } from "../../../lib/company-seal/document-path"
+import { scanDocument } from "../../../lib/company-seal/scan"
+import { useDocumentCamera } from "../../(citizen)/scanner/_components/use-document-camera"
 import type { LetterResult } from "../../../lib/company-seal/registry"
 import { formatActDate } from "../../../lib/official-act-verification"
 import { companyLetter as content } from "../_content/fr"
@@ -27,7 +29,7 @@ function LocalFile({
         <input
           type="file"
           className="sr-only"
-          accept={mode === "pdf" ? "application/pdf" : "image/*"}
+          accept={mode === "pdf" ? "application/pdf" : mode === "file" ? "image/*,application/pdf" : "image/*"}
           capture={mode === "photo" ? "environment" : undefined}
           disabled={disabled}
           onChange={(event) => {
@@ -46,15 +48,45 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
   const [comparison, setComparison] = useState<string>("")
   const [busy, setBusy] = useState(false)
 
-  async function scan(file: File) {
-    setBusy(true)
+  const video = useRef<HTMLVideoElement>(null)
+  const [live, setLive] = useState(false)
+  const locked = useRef(false)
+
+  const openDocument = useCallback(async (path: string | null) => {
+    setLive(false)
     setComparison("")
+    if (!path) {
+      setResult({ kind: "unreadable" })
+      return
+    }
+    if (!path.startsWith("/verify/")) {
+      window.location.assign(path)
+      return
+    }
+    setBusy(true)
     setResult(null)
     try {
-      const token = await scanCompanySeal(file).catch(() => null)
-      setResult(token ? await verifySeal(token) : { kind: "unreadable" })
+      setResult(await verifySeal(path.slice("/verify/".length)))
     } catch {
       setResult({ kind: "unavailable" })
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  const onScanned = useCallback((raw: string) => {
+    if (locked.current) return
+    locked.current = true
+    void openDocument(documentPath(raw))
+  }, [openDocument])
+  const camera = useDocumentCamera(video, onScanned, live)
+
+  async function scan(file: File) {
+    setBusy(true)
+    setResult(null)
+    setComparison("")
+    try {
+      await openDocument(await scanDocument(file).catch(() => null))
     } finally {
       setBusy(false)
     }
@@ -82,9 +114,22 @@ export function CompanyReader({ initial }: { initial: LetterResult | null }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap gap-3">
-        <LocalFile mode="photo" disabled={busy} onSelect={scan} />
-        <LocalFile mode="file" disabled={busy} onSelect={scan} />
+        <Button disabled={busy} onClick={() => {
+          locked.current = false
+          setResult(null)
+          setLive(!live)
+        }}>
+          <Camera aria-hidden="true" />
+          {live ? content.stop : content.start}
+        </Button>
+        {!live && <LocalFile mode="photo" disabled={busy} onSelect={scan} />}
+        {!live && <LocalFile mode="file" disabled={busy} onSelect={scan} />}
       </div>
+      {live && <>
+        <video ref={video} muted autoPlay playsInline aria-label={content.start}
+          className="aspect-square w-full max-w-sm rounded-xl bg-black object-cover" />
+        <p role="status">{camera === "on" || camera === "starting" ? content.frame : content.cameraError}</p>
+      </>}
       <p className="leading-relaxed text-muted-foreground">{content.privacy}</p>
       <div role="status" className="space-y-3">
         {busy && <p>{content.loading}</p>}

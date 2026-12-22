@@ -1021,12 +1021,16 @@ export const verifier = {
 } as const;
 
 export const companyLetter = {
-  eyebrow: "COURRIERS D’ENTREPRISE",
-  title: "Vérifier un courrier de NTSAGUI Digital",
-  help: "Dans le PDF, cliquez sur le code circulaire ou sur « Vérifié par identite.ga ». Sur papier, photographiez de face le cercle entier, en haut à droite de la première page. Vous pouvez aussi choisir une image du code.",
-  privacy: "L’image reste sur votre appareil. Seule la référence lue dans les anneaux est transmise au registre de signature.",
-  photo: "Photographier le code",
-  file: "Choisir une image",
+  eyebrow: "SIGNATURE ÉLECTRONIQUE",
+  title: "Vérifier un document signé",
+  help: "Scannez le code circulaire ou le QR carré. Vous pouvez aussi importer une photo ou un PDF pour lire le code sur la première ou la dernière page.",
+  start: "Scanner en direct",
+  stop: "Arrêter la caméra",
+  frame: "Centrez le code entier dans le cadre et rapprochez-vous jusqu’à ce que les anneaux soient nets.",
+  cameraError: "Caméra indisponible. Arrêtez la caméra pour choisir une photo ou un PDF.",
+  privacy: "L’image et le PDF restent sur votre appareil. Seule la référence lue sert à consulter le registre de l’émetteur.",
+  photo: "Prendre une photo",
+  file: "Importer une image ou un PDF",
   loading: "Vérification en cours…",
   official: "Vérifier un acte officiel avec son code à 12 caractères",
   unreadable: "Code illisible ou incompatible. Reprenez une photo nette du cercle entier, de préférence en gros plan.",

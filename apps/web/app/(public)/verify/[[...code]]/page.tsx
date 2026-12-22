@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation"
+import { documentPath } from "../../../../lib/company-seal/document-path"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -23,6 +25,8 @@ export default async function CompanyLetterPage({
   params: Promise<{ code?: string[] }>
 }) {
   const { code } = await params
+  const path = code?.length === 1 ? documentPath(code[0]!) : null
+  if (path && !path.startsWith("/verify/")) redirect(path)
   const result = code ? await verifyCompanyLetter(code.length === 1 ? code[0] : null) : null
   return (
     <>
