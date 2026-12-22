@@ -20,7 +20,8 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "ga.idn.mobile",
+      "bundleIdentifier": "ga.idn.mobile.ntsagui",
+      "appleTeamId": "46N92N9TYA",
       "buildNumber": "1",
       "associatedDomains": [
         "webcredentials:identite.ga"

@@ -49,8 +49,8 @@
     "preview": {
       "ios": {
         "appleId": "bernyfrancois@icloud.com",
-        "appleTeamId": "5Y39TTNCM7",
-        "ascAppId": "6771040734"
+        "appleTeamId": "46N92N9TYA",
+        "ascAppId": "6845297176"
       },
       "android": {
         "serviceAccountKeyPath": "./credentials/play-service-account.json",
@@ -61,8 +61,8 @@
     "production": {
       "ios": {
         "appleId": "bernyfrancois@icloud.com",
-        "appleTeamId": "5Y39TTNCM7",
-        "ascAppId": "6771040734"
+        "appleTeamId": "46N92N9TYA",
+        "ascAppId": "6845297176"
       },
       "android": {
         "serviceAccountKeyPath": "./credentials/play-service-account.json",
